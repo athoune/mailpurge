@@ -2,7 +2,7 @@
 name = "mailpurge"
 requires-python = ">=3.10"
 version = "0.1.0"
-description = ""
+description = "Automated mailbox cleanup via IMAP"
 authors = [{ name = "Mathieu Lecarme", email = "mathieu@garambrogne.net" }]
 readme = "README.md"
 dependencies = [
