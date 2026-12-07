@@ -12,6 +12,16 @@ BATCH_DELETE_SIZE = 500
 
 
 def flamer(server: IMAPClient, rules: dict, debug: bool = False) -> int:
+    """Delete emails matching rules. Returns count of deleted messages.
+
+    Args:
+        server: Connected IMAP client
+        rules: Configuration dict with 'old' (default days) and 'purge' (folder rules)
+        debug: If True, print search and delete operations
+
+    Returns:
+        Total number of messages deleted
+    """
     delta = timedelta(days=rules["old"])
 
     now = datetime.now()
@@ -64,6 +74,10 @@ def flamer(server: IMAPClient, rules: dict, debug: bool = False) -> int:
 
 
 def run():
+    """Run the purge process from environment config.
+
+    Requires IMAP, LOGIN, and PASSWORD environment variables.
+    """
     assert os.getenv("IMAP"), "You need to set some ENVs"
 
     client = IMAPClient(os.getenv("IMAP"), use_uid=True, ssl=True)

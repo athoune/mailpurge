@@ -15,6 +15,16 @@ from imapclient import IMAPClient
 def iterate_per_year(
     client: IMAPClient, start: int = 2000, stop: int = 2026
 ) -> Iterator[Tuple[int, list[int]]]:
+    """Iterate through IMAP messages grouped by year.
+
+    Args:
+        client: Connected IMAP client
+        start: Start year (inclusive)
+        stop: Stop year (inclusive)
+
+    Yields:
+        Tuple of (year, list of message IDs) for each year with messages
+    """
     for year in range(start, stop + 1):
         messages = client.search(
             ["BEFORE", date(year + 1, 1, 1), "SINCE", date(year, 1, 1)]
@@ -28,6 +38,14 @@ def iterate_per_year(
 
 
 def default(obj):
+    """JSON serializer for email header objects.
+
+    Args:
+        obj: Object to serialize (Header, Message, or other)
+
+    Returns:
+        Serialized representation of the object
+    """
     if isinstance(obj, Header):
         return str(obj)
     if isinstance(obj, Message):
@@ -36,14 +54,22 @@ def default(obj):
 
 
 class HeadersCache:
-    "IMAP headers, with a cache"
+    """Local cache of IMAP headers using LevelDB.
+
+    Provides lazy fetching with automatic cache population.
+    Stale entries are removed during sync.
+    """
 
     def __init__(self, client: IMAPClient, path: str = "./headers.cache"):
         self.db = plyvel.DB(path, create_if_missing=True)
         self.client = client
 
     def sync(self, start: int = 2000):
-        "sync all IMAP messages, with its cache"
+        """Sync all IMAP messages with local cache, removing stale entries.
+
+        Args:
+            start: Start year for sync (default 2000)
+        """
         old = {int(i) for i in self.db.iterator(include_value=False)}
         fresh = set()
         for year, messages in iterate_per_year(self.client, start=start):
@@ -62,7 +88,14 @@ class HeadersCache:
                 wb.delete(str(o).encode())
 
     def __getitem__(self, ids) -> Iterator:
-        "Lazy fetch some ids"
+        """Lazy fetch headers by ID. Uses cache, fetches missing on demand.
+
+        Args:
+            ids: List of message IDs to fetch
+
+        Yields:
+            Tuple of (message_id, headers_dict) for each message
+        """
         todo = []
         parser = BytesParser()
 
@@ -89,6 +122,10 @@ class HeadersCache:
 
 
 def run():
+    """Run the header sync process from environment config.
+
+    Requires IMAP, LOGIN, and PASSWORD environment variables.
+    """
     assert os.getenv("IMAP"), "You need to set some ENVs"
 
     client = IMAPClient(os.getenv("IMAP"), use_uid=True, ssl=True)
